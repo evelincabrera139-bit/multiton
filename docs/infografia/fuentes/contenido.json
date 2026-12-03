@@ -1,0 +1,186 @@
+{
+ "patrones": {
+  "infografia_patron": {
+   "titulo": "Multiton",
+   "es": "Una instancia por clave · Patrón de creación extendido",
+   "definicion": "Generaliza al Singleton: en lugar de **una** instancia global, la clase mantiene un **registro** con **una instancia única por cada clave válida**. La misma clave devuelve siempre **la misma instancia**; claves distintas, **instancias distintas**.",
+   "problema": "Cada origen de grano necesita su propio molino para no mezclar sabores. Si cada barista hiciera `new MolinoCafe()`, habría varios molinos de Chiapas con contadores de gramos distintos, y nada impediría pedir un molino para un origen que no existe.",
+   "solucion": "`MolinoCafe` tiene constructor **privado** y un registro `EnumMap<OrigenGrano, MolinoCafe>`. `MolinoCafe.para(CHIAPAS)` crea el molino la primera vez y después devuelve **el mismo**; un origen desconocido lanza `IllegalArgumentException`.",
+   "roles": [
+    [
+     "Multiton",
+     "`MolinoCafe`",
+     "Registro de instancias; constructor privado; para(clave)."
+    ],
+    [
+     "Clave",
+     "`OrigenGrano` (enum)",
+     "Solo existen claves válidas: CHIAPAS, VERACRUZ, OAXACA, DESCAFEINADO."
+    ],
+    [
+     "Registro",
+     "`INSTANCIAS` (EnumMap)",
+     "Asocia cada clave con su instancia; máximo 4."
+    ],
+    [
+     "Ciclo de vida",
+     "`retirar(clave)`, `retirarTodos()`",
+     "Sacan instancias del registro de forma controlada."
+    ],
+    [
+     "Cliente",
+     "`CasoUsoMolerPorOrigen`",
+     "Pide molinos por clave y muele."
+    ]
+   ],
+   "ventajas": [
+    "Controla el número de instancias: exactamente una por clave.",
+    "Estado compartido coherente por clave (contador de gramos de cada molino).",
+    "Creación perezosa: el molino de un origen se crea solo si se usa.",
+    "Claves inválidas rechazadas con un error claro."
+   ],
+   "desventajas": [
+    "Es estado global: dificulta las pruebas (hay que vaciar el registro entre pruebas).",
+    "Si las claves no están acotadas, el registro puede crecer sin control.",
+    "Hereda las críticas del Singleton (acoplamiento oculto).",
+    "Quien guarda una referencia a un molino retirado ya no puede usarlo."
+   ],
+   "cuando": "Cuando cada clave (región, tenant, origen) necesita su propia instancia compartida y las claves están acotadas.",
+   "cu": "CU-12 Moler cada origen en su propio molino",
+   "codigo": "private static final Map<OrigenGrano, MolinoCafe> INSTANCIAS =\n        new EnumMap<>(OrigenGrano.class);\n\nprivate MolinoCafe(OrigenGrano origen) { … }      // constructor privado\n\npublic static synchronized MolinoCafe para(OrigenGrano origen) {\n    if (origen == null) {\n        throw new IllegalArgumentException(\"Se debe indicar el origen del grano\");\n    }\n    return INSTANCIAS.computeIfAbsent(origen, MolinoCafe::new);\n}\n\npublic static synchronized boolean retirar(OrigenGrano origen) { … }",
+   "analogia": "En la barra hay una fila de molinos con etiqueta: Chiapas, Veracruz, Oaxaca y descafeinado. Quien prepara un Chiapas siempre usa el molino de Chiapas; nunca se compra otro igual.",
+   "foto_principal": "mu-tostado.jpg",
+   "galeria": [
+    [
+     "mu-enfriado.jpg",
+     "MolinoCafe.para(CHIAPAS): siempre el mismo"
+    ],
+    [
+     "mu-granos.jpg",
+     "Otro origen, otra instancia: para(VERACRUZ)"
+    ]
+   ],
+   "objetivo": "Tener exactamente un molino por origen de grano, compartido por todos los baristas, con claves válidas y ciclo de vida controlado.",
+   "problema_lista": [
+    "Varios molinos para el mismo origen.",
+    "Contadores de gramos desincronizados.",
+    "Se podría pedir un origen que no existe."
+   ],
+   "solucion_lista": [
+    "Registro con una instancia por clave.",
+    "Constructor privado: solo se obtiene con para(clave).",
+    "Clave desconocida o nula → error definido."
+   ],
+   "funcionamiento": [
+    [
+     "Definir las claves",
+     "OrigenGrano es un enum: solo hay claves válidas."
+    ],
+    [
+     "Ocultar el constructor",
+     "MolinoCafe(origen) es privado; la clase es final."
+    ],
+    [
+     "Buscar o crear",
+     "para(clave) usa computeIfAbsent: crea la primera vez y reutiliza después."
+    ],
+    [
+     "Validar la clave",
+     "paraCodigo(\"Brasil\") o una clave nula lanzan IllegalArgumentException."
+    ],
+    [
+     "Controlar el ciclo de vida",
+     "retirar(clave) saca la instancia; la siguiente solicitud crea otra."
+    ]
+   ],
+   "tabla_titulo": "Solicitudes al registro",
+   "tabla_columnas": [
+    "Solicitud",
+    "Resultado",
+    "Qué sucede"
+   ],
+   "copias": [
+    [
+     "para(CHIAPAS) · 1.ª vez",
+     "CREA",
+     "Se crea el molino de Chiapas y se registra."
+    ],
+    [
+     "para(CHIAPAS) / paraCodigo(\"chiapas\")",
+     "MISMA",
+     "Devuelve la misma instancia (estado compartido)."
+    ],
+    [
+     "para(VERACRUZ)",
+     "OTRA",
+     "Otra clave → otra instancia."
+    ],
+    [
+     "paraCodigo(\"Brasil\") / null",
+     "ERROR",
+     "IllegalArgumentException; no se crea nada."
+    ],
+    [
+     "retirar(VERACRUZ) y para(VERACRUZ)",
+     "RENUEVA",
+     "El anterior queda retirado; se crea uno nuevo."
+    ]
+   ],
+   "cuando_lista": [
+    "Cuando necesitas una instancia por región, tenant, idioma u origen.",
+    "Cuando las claves son conocidas y acotadas (idealmente un enum).",
+    "Cuando todos los que usan la misma clave deben compartir el mismo estado."
+   ],
+   "consola_titulo": "RESULTADO (CONSOLA) · un molino por origen",
+   "consola": [
+    "Ana: Molino CHIAPAS: 18 g molienda FINA (espresso) · acumulado 18 g",
+    "Luis: Molino CHIAPAS: 30 g molienda MEDIA (filtrado) · acumulado 48 g",
+    "Sofía: Molino VERACRUZ: 100 g molienda GRUESA (…) · acumulado 100 g",
+    "¿Ana y Luis usan el mismo molino de CHIAPAS? Sí",
+    "¿El de VERACRUZ es otro molino? Sí",
+    "Costal \"Brasil\" rechazado: Origen de grano desconocido: Brasil (…)",
+    "Se retira el molino de VERACRUZ; ¿el anterior puede moler? No · ¿la nueva solicitud da otro molino? Sí",
+    "Molinos en el registro: [CHIAPAS, VERACRUZ] (máximo posible: 4)"
+   ],
+   "aplicaciones": [
+    [
+     "Barra de la cafetería",
+     "un molino por origen; una caja por sucursal."
+    ],
+    [
+     "Sistemas multi-tenant",
+     "una conexión o configuración por cliente."
+    ],
+    [
+     "Regiones",
+     "un cliente de servicio por región (norte, centro, sur)."
+    ],
+    [
+     "Java",
+     "cada valor de un enum es una instancia única por nombre (Multiton nativo)."
+    ]
+   ],
+   "resumen": "Registro por clave + constructor privado + para(clave) = exactamente una instancia por clave válida, con ciclo de vida controlado."
+  }
+ },
+ "creditos": {
+  "mu-tostado.jpg": {
+   "descripcion": "Granos de café en el tostador",
+   "autor": "Sarah",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/122370/"
+  },
+  "mu-enfriado.jpg": {
+   "descripcion": "Revisando granos recién tostados",
+   "autor": "cottonbro studio",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/4820817/"
+  },
+  "mu-granos.jpg": {
+   "descripcion": "Granos de café junto a una taza",
+   "autor": "Skitter Photo (StockSnap)",
+   "licencia": "CC0",
+   "fuente": "https://stocksnap.io/photo/coffee-beans-DAGKLM3VK1"
+  }
+ }
+}

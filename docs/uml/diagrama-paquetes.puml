@@ -1,0 +1,17 @@
+@startuml diagrama-paquetes
+' Diagrama de PAQUETES · Patrón Multiton · Cafetería The Bear
+' Exportación: diagrama-paquetes.png / diagrama-paquetes.svg
+title Diagrama de paquetes · com.thebear.cafeteria (Multiton)
+skinparam shadowing false
+package "com.thebear.cafeteria" as app {
+  [AplicacionCafeteria (main)]
+}
+package "casosdeuso" as cu {
+  [CasoDeUso + CasoUsoMolerPorOrigen]
+}
+package "multiton" as mt {
+  [MolinoCafe, OrigenGrano, Molienda]
+}
+app ..> cu : <<usa>>
+cu ..> mt : <<usa>>
+@enduml

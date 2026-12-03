@@ -1,0 +1,72 @@
+@startuml diagrama-clases
+' =====================================================================
+' Diagrama de CLASES · Patrón Multiton (extendido) · Cafetería The Bear
+' Caso de uso CU-12: moler cada origen en su propio molino.
+' Los estereotipos «...» indican el ROL de cada elemento en el patrón.
+' Exportación: diagrama-clases.png / diagrama-clases.svg
+' =====================================================================
+title Multiton · Un molino por origen de grano (roles del patrón)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F6EFE6
+  BorderColor #6B4226
+  FontColor #2A170D
+}
+skinparam ArrowColor #4A3426
+
+package "com.thebear.cafeteria.casosdeuso" {
+  class CasoUsoMolerPorOrigen <<Cliente>> {
+    + ejecutar() : List<String>
+  }
+}
+
+package "com.thebear.cafeteria.multiton" {
+  class MolinoCafe <<Multiton>> <<final>> {
+    + {static} LIMITE_GRAMOS_LIMPIEZA : int = 5000
+    - {static} INSTANCIAS : Map<OrigenGrano, MolinoCafe>  <<registro>>
+    - origen : OrigenGrano {final}
+    - gramosMolidos : AtomicInteger
+    - retirado : boolean {volatile}
+    - MolinoCafe(origen : OrigenGrano)  <<privado>>
+    .. registro (synchronized) ..
+    + {static} para(origen : OrigenGrano) : MolinoCafe
+    + {static} paraCodigo(codigo : String) : MolinoCafe
+    + {static} instanciasCreadas() : Map<OrigenGrano, MolinoCafe>
+    + {static} retirar(origen : OrigenGrano) : boolean
+    + {static} retirarTodos() : int
+    .. instancia ..
+    + moler(gramos : int, molienda : Molienda) : String
+    + necesitaLimpieza() : boolean
+    + limpiar()
+    + estaRetirado() : boolean
+  }
+  enum OrigenGrano <<Clave>> {
+    CHIAPAS
+    VERACRUZ
+    OAXACA
+    DESCAFEINADO
+    + obtenerNotas() : String
+  }
+  enum Molienda {
+    FINA
+    MEDIA
+    GRUESA
+    + obtenerUso() : String
+  }
+}
+
+CasoUsoMolerPorOrigen ..> MolinoCafe : para(clave) / paraCodigo(texto)
+MolinoCafe "1" o-- "0..4" MolinoCafe : INSTANCIAS\n(una por clave)
+MolinoCafe --> OrigenGrano : origen (clave)
+MolinoCafe ..> Molienda : moler(…)
+
+note right of MolinoCafe
+  Misma clave → misma instancia.
+  Clave desconocida (paraCodigo("Brasil"))
+  o nula → IllegalArgumentException.
+  Ciclo de vida: creación perezosa →
+  uso compartido → retirar(clave) →
+  la siguiente solicitud crea otra.
+end note
+@enduml

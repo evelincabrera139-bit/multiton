@@ -1,0 +1,40 @@
+@startuml diagrama-secuencia
+' =====================================================================
+' Diagrama de SECUENCIA · CU-12 Moler cada origen en su propio molino
+' Patrón Multiton · Cafetería The Bear
+' Exportación: diagrama-secuencia.png / diagrama-secuencia.svg
+' =====================================================================
+title Secuencia · CU-12 Moler cada origen en su propio molino
+skinparam shadowing false
+skinparam sequence {
+  ParticipantBackgroundColor #F6EFE6
+  ParticipantBorderColor #6B4226
+  LifeLineBorderColor #6B4226
+  ArrowColor #2A170D
+}
+
+actor Barista
+participant ":CasoUsoMolerPorOrigen" as CU <<Cliente>>
+participant "MolinoCafe" as Reg <<Multiton (registro)>>
+participant ":MolinoCafe CHIAPAS" as Chi <<Instancia>>
+participant ":MolinoCafe VERACRUZ" as Ver <<Instancia>>
+
+Barista -> CU : ejecutar()
+CU -> Reg : retirarTodos()  (apertura: registro vacío)
+CU -> Reg : para(CHIAPAS)  (Ana)
+Reg -> Chi ** : new MolinoCafe(CHIAPAS)  (primera vez)
+Reg --> CU : molino CHIAPAS
+CU -> Reg : paraCodigo("chiapas")  (Luis)
+Reg --> CU : el MISMO molino CHIAPAS
+CU -> Reg : para(VERACRUZ)  (Sofía)
+Reg -> Ver ** : new MolinoCafe(VERACRUZ)
+Reg --> CU : molino VERACRUZ (otro)
+CU -> Chi : moler(18 g) / moler(30 g) → acumulado 48 g
+CU -> Reg : paraCodigo("Brasil")
+Reg --> CU : IllegalArgumentException (origen desconocido)
+CU -> Reg : retirar(VERACRUZ)
+Reg -> Ver : marcar retirado
+CU -> Reg : para(VERACRUZ)
+Reg --> CU : molino VERACRUZ NUEVO (0 g)
+CU --> Barista : bitácora
+@enduml

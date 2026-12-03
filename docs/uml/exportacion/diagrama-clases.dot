@@ -1,0 +1,18 @@
+// Exportación con Graphviz del diagrama de clases (equivalente a diagrama-clases.puml).
+// Renderizar con:  dot -Tsvg diagrama-clases.dot -o ../diagrama-clases.svg   (o ./scripts/generar-diagramas.sh)
+digraph "diagrama-clases" {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, labelloc=t, label=<<b>Multiton · Un molino por origen de grano (roles del patrón)</b>>, bgcolor="white", pad=0.3, nodesep=0.6, ranksep=0.7];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a3426"];
+  CU [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eaf0f7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Cliente»</font><br/><b>CasoUsoMolerPorOrigen</b></font></td></tr><tr><td align="left" balign="left"> </td></tr><tr><td align="left" balign="left">+ ejecutar() : List&lt;String&gt;</td></tr></table>>];
+  Mol [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#fdf3d8"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Multiton · final»</font><br/><b>MolinoCafe</b></font></td></tr><tr><td align="left" balign="left">+ LIMITE_GRAMOS_LIMPIEZA : int = 5000 {static}<br/>- INSTANCIAS : Map&lt;OrigenGrano, MolinoCafe&gt; {static}  «registro»<br/>- origen : OrigenGrano {final}<br/>- gramosMolidos : AtomicInteger<br/>- retirado : boolean {volatile}</td></tr><tr><td align="left" balign="left"><font point-size="8" color="#9a6b3f">constructor</font><br/>- MolinoCafe(origen)  «privado»</td></tr><tr><td align="left" balign="left"><font point-size="8" color="#9a6b3f">registro (synchronized)</font><br/>+ para(origen : OrigenGrano) : MolinoCafe {static}<br/>+ paraCodigo(codigo : String) : MolinoCafe {static}<br/>+ instanciasCreadas() : Map {static}<br/>+ retirar(origen) : boolean {static}<br/>+ retirarTodos() : int {static}</td></tr><tr><td align="left" balign="left"><font point-size="8" color="#9a6b3f">instancia</font><br/>+ moler(gramos, molienda) : String<br/>+ necesitaLimpieza() / limpiar()<br/>+ estaRetirado() : boolean</td></tr></table>>];
+  Ori [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#eef4ea"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Clave · enum»</font><br/><b>OrigenGrano</b></font></td></tr><tr><td align="left" balign="left">CHIAPAS<br/>VERACRUZ<br/>OAXACA<br/>DESCAFEINADO</td></tr><tr><td align="left" balign="left">+ obtenerNotas() : String</td></tr></table>>];
+  Mod [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="5" bgcolor="#f6efe6"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«enum»</font><br/><b>Molienda</b></font></td></tr><tr><td align="left" balign="left">FINA<br/>MEDIA<br/>GRUESA</td></tr><tr><td align="left" balign="left">+ obtenerUso() : String</td></tr></table>>];
+  Nota [shape=note, style=filled, fillcolor="#fffbe6", color="#9a7b62", fontsize=9, label="Misma clave → misma instancia.\nClave desconocida (paraCodigo(\"Brasil\"))\no nula → IllegalArgumentException.\nCiclo de vida: creación perezosa →\nuso compartido → retirar(clave) →\nla siguiente solicitud crea otra."];
+  CU -> Mol [arrowhead=vee, style=dashed, label="para(clave) / paraCodigo(texto)"];
+  Mol:e -> Mol:e [arrowhead=none, arrowtail=odiamond, dir=back, label="INSTANCIAS\n0..4 (una por clave)"];
+  Mol -> Ori [arrowhead=vee, label="origen (clave)"];
+  Mol -> Mod [arrowhead=vee, style=dashed, label="moler(…)"];
+  { rank=same; Mol; Nota; }
+  Nota -> Mol [style=dotted, arrowhead=none];
+}
